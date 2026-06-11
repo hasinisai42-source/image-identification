@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PulseVision AI | Image Identifier</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="app">
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon"><i class="fa-solid fa-eye"></i></div>
+            <div>
+                <h1>PulseVision <span>AI</span></h1>
+                <p>Instant Image Identification</p>
+            </div>
+        </div>
+        <div class="header-tag">
+            <i class="fa-solid fa-circle-check"></i> Powered by Groq · Llama 4 Scout Vision
+        </div>
+    </header>
+
+    <!-- MAIN GRID -->
+    <main>
+
+        <!-- LEFT: UPLOAD PANEL -->
+        <section class="upload-panel">
+
+            <!-- Tab bar -->
+            <div class="tabs">
+                <button class="tab active" data-tab="upload"><i class="fa-solid fa-upload"></i> Upload</button>
+                <button class="tab" data-tab="camera"><i class="fa-solid fa-camera"></i> Camera</button>
+                <button class="tab" data-tab="url"><i class="fa-solid fa-link"></i> URL</button>
+            </div>
+
+            <!-- Upload tab -->
+            <div class="tab-pane active" id="pane-upload">
+                <div class="drop-zone" id="drop-zone">
+                    <input type="file" id="file-input" accept="image/*" hidden>
+                    <div class="dz-content">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <p>Drop image here</p>
+                        <span>or</span>
+                        <button class="btn-outline" id="browse-btn">Browse Files</button>
+                        <small>PNG · JPG · WEBP up to 4MB</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camera tab -->
+            <div class="tab-pane" id="pane-camera">
+                <div class="cam-box">
+                    <div class="cam-idle" id="cam-idle">
+                        <i class="fa-solid fa-video-slash"></i>
+                        <p>Camera is off</p>
+                        <button class="btn-outline" id="cam-start-btn">Enable Camera</button>
+                    </div>
+                    <video id="cam-video" autoplay playsinline hidden></video>
+                    <div class="cam-shutter" id="cam-shutter"></div>
+                </div>
+                <div class="cam-controls hidden" id="cam-controls">
+                    <button class="btn-danger" id="cam-stop-btn"><i class="fa-solid fa-power-off"></i> Stop</button>
+                    <button class="btn-capture" id="cam-capture-btn"><span></span></button>
+                    <div style="width:80px"></div>
+                </div>
+            </div>
+
+            <!-- URL tab -->
+            <div class="tab-pane" id="pane-url">
+                <div class="url-box">
+                    <p class="url-label">Paste a direct image URL</p>
+                    <input type="url" id="url-input" placeholder="https://example.com/photo.jpg" class="url-input">
+                    <button class="btn-primary" id="url-btn"><i class="fa-solid fa-wand-magic-sparkles"></i> Identify Image</button>
+                </div>
+            </div>
+
+            <!-- History -->
+            <div class="history-box">
+                <div class="history-header">
+                    <span><i class="fa-solid fa-clock-rotate-left"></i> History</span>
+                    <button id="clear-history-btn" title="Clear history"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+                <div class="history-list" id="history-list">
+                    <div class="history-empty"><i class="fa-solid fa-folder-open"></i><p>No identifications yet</p></div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT: RESULTS PANEL -->
+        <section class="results-panel">
+
+            <!-- Welcome state -->
+            <div class="welcome-state" id="welcome">
+                <div class="pulse-rings">
+                    <div class="ring r1"></div>
+                    <div class="ring r2"></div>
+                    <div class="ring-center"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+                </div>
+                <h2>Ready to Identify</h2>
+                <p>Upload an image, use your camera, or paste a URL to instantly identify what's in the photo.</p>
+                <div class="welcome-features">
+                    <div class="feat"><i class="fa-solid fa-bolt"></i><span>Lightning fast results</span></div>
+                    <div class="feat"><i class="fa-solid fa-paw"></i><span>Animals, objects, plants & more</span></div>
+                    <div class="feat"><i class="fa-solid fa-percent"></i><span>Confidence scoring</span></div>
+                </div>
+            </div>
+
+            <!-- Loading state -->
+            <div class="loading-state hidden" id="loading">
+                <div class="spinner-wrap">
+                    <div class="spinner"></div>
+                    <div class="spinner-icon"><i class="fa-solid fa-eye"></i></div>
+                </div>
+                <h3>Analyzing image...</h3>
+                <p>Groq Vision is identifying the subject</p>
+            </div>
+
+            <!-- Error state -->
+            <div class="error-state hidden" id="error-state">
+                <div class="error-icon-big"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <h3>Identification Failed</h3>
+                <p id="error-text">Something went wrong.</p>
+                <button class="btn-outline" id="error-retry-btn"><i class="fa-solid fa-rotate-right"></i> Try Again</button>
+            </div>
+
+            <!-- Results state -->
+            <div class="results-state hidden" id="results">
+
+                <!-- Image + entity header -->
+                <div class="result-hero">
+                    <div class="result-img-wrap">
+                        <img id="res-img" src="" alt="Analyzed image">
+                        <div class="img-category-badge" id="res-category">—</div>
+                    </div>
+                    <div class="result-info">
+                        <div class="result-label">Identified as</div>
+                        <h2 id="res-entity" class="entity-name">—</h2>
+                        <p id="res-desc" class="result-desc">—</p>
+
+                        <!-- Confidence -->
+                        <div class="confidence-block">
+                            <div class="conf-row">
+                                <span class="conf-label">Confidence</span>
+                                <span class="conf-val" id="res-conf-val">—</span>
+                            </div>
+                            <div class="conf-bar-bg">
+                                <div class="conf-bar-fill" id="res-conf-bar"></div>
+                            </div>
+                            <span class="conf-verdict" id="res-conf-verdict">—</span>
+                        </div>
+
+                        <!-- Type badges -->
+                        <div class="type-badges">
+                            <div class="badge" id="badge-type">—</div>
+                            <div class="badge badge-animal hidden" id="badge-animal"><i class="fa-solid fa-paw"></i> Animal</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alternative guesses -->
+                <div class="alternatives hidden" id="alts-section">
+                    <p class="alts-label"><i class="fa-solid fa-circle-question"></i> Other possibilities:</p>
+                    <div class="alts-list" id="alts-list"></div>
+                </div>
+
+                <!-- New analysis button -->
+                <button class="btn-new-analysis" id="new-analysis-btn">
+                    <i class="fa-solid fa-plus"></i> Identify Another Image
+                </button>
+
+            </div>
+
+        </section>
+
+    </main>
+</div>
+
+<script src="js/main.js?v=3"></script>
+</body>
+</html>
